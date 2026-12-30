@@ -1,6 +1,6 @@
 {
   "@context": {
-    "group:": "https://swicg.github.io/groups/0.1.0.jsonld#",
+    "group": "https://swicg.github.io/groups/0.1.0.jsonld#",
     "members": {
       "@id": "group:members",
       "@type": "@id"
@@ -20,6 +20,14 @@
     "pendingMembers": {
       "@id": "group:pendingMembers",
       "@type": "@id"
+    },
+    "supportsCollectionAddressedPosts": {
+      "@id": "group:supportsCollectionAddressedPosts",
+      "@type": "http://www.w3.org/2001/XMLSchema#boolean"
+    },
+    "supportsNonPublicAnnounces": {
+      "@id": "group:supportsNonPublicAnnounces",
+      "@type": "http://www.w3.org/2001/XMLSchema#boolean"
     }
   }
 }
