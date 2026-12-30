@@ -11,7 +11,7 @@ The task force [meets](https://www.w3.org/events/meetings/fdaf5ed4-f8db-47b8-875
 
 ## Leads
 
-The task force leads are [Evan Prodromou](https://github.com/evanp) and [a](https://github.com/trwnh).
+The task force lead is [Evan Prodromou](https://github.com/evanp).
 
 ## Timeline
 
