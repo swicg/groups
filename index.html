@@ -405,6 +405,98 @@
 			<p class="ednote">TODO: needs discussion</p>
 			<p>`context` or something similar?</p>
 		</section>
+		<section id="collection-addressed-posts">
+			<h3>Posting to a group's collections</h3>
+			<p>A post meant for only part of a group's audience, such as its members, is addressed to the group and to the collection it is meant for, and not to `as:Public`. The sender's server often cannot list who is in that collection, so it relies on the group to pass the post on to those actors and to nobody else.</p>
+			<p>Some group implementations announce everything they receive as public, whatever its addressing. A sender therefore needs to know, before sending, whether a group will respect it.</p>
+			<section id="collection-addressed-declaring">
+				<h4>Declaring support</h4>
+				<p>A group that meets the requirements in <a href="#collection-addressed-distributing"></a> SHOULD set <a href="#supportsCollectionAddressedPosts">`supportsCollectionAddressedPosts`</a> to `true` on its actor object. A group that does not meet them can leave it out, or set it to `false`.</p>
+				<p>The declaration covers every collection of actors that the group publishes on its actor object, such as `followers`, `members`, or a collection of moderators. It says how the group treats addressing. It does not say who may post, which is up to the group's rules (see <a href="#group-permissions"></a>).</p>
+				<figure>
+					<pre class="json">
+						{
+						"type": "Group",
+						"id": "https://group.example/g/cooks",
+						"inbox": "https://group.example/g/cooks/inbox",
+						"followers": "https://group.example/g/cooks/followers",
+						"members": "https://group.example/g/cooks/members",
+						"supportsCollectionAddressedPosts": true
+						}
+					</pre>
+					<figcaption>A group that can carry posts meant only for its followers or only for its members.</figcaption>
+				</figure>
+			</section>
+			<section id="collection-addressed-sending">
+				<h4>Sending a post to a group's collection</h4>
+				<p>The sender addresses the activity to both the group and the collection, and delivers it to the group's inbox. When the activity creates or updates a post, the post SHOULD be addressed the same way, since a server may read the addressing from either one.</p>
+				<figure>
+					<pre class="json">
+						{
+						"type": "Create",
+						"id": "https://alice.example/activities/2",
+						"actor": "https://alice.example",
+						"to": ["https://group.example/g/cooks", "https://group.example/g/cooks/members"],
+						"object": {
+						"type": "Note",
+						"id": "https://alice.example/notes/1",
+						"attributedTo": "https://alice.example",
+						"to": ["https://group.example/g/cooks", "https://group.example/g/cooks/members"],
+						"content": "Who is bringing dessert on Friday?"
+						}
+						}
+					</pre>
+					<figcaption>Alice posts to the members of the group. The group's followers who are not members do not receive it.</figcaption>
+				</figure>
+				<p>If the group does not set `supportsCollectionAddressedPosts` to `true`, it might show the post to anyone. In that case:</p>
+				<ul>
+					<li>A client SHOULD NOT offer to post to only the group's members, or to any other of its collections.</li>
+					<li>A server SHOULD NOT send the group such a post.</li>
+					<li>A server MUST NOT make the post public to get around this. Only the author can choose to do that.</li>
+				</ul>
+				<p class="note">This is stricter than for an interaction missing from an <a>interaction policy</a>, which an actor can still attempt. There the worst outcome is a refusal. Here it is a private post made public, which cannot be undone.</p>
+			</section>
+			<section id="collection-addressed-distributing">
+				<h4>Distributing a post sent to a collection</h4>
+				<p>These requirements apply to a group that sets `supportsCollectionAddressedPosts` to `true`, when it receives an activity addressed to one or more of its collections and not to `as:Public`:</p>
+				<ul>
+					<li>The group MUST NOT make the activity or its object available to anyone outside the audience they are addressed to. This covers every way the group's server could expose them, such as the group's outbox or its public web page, and not only delivery.</li>
+					<li>If the group distributes the activity, it SHOULD deliver it to every actor in the collections addressed. An `Announce` it sends for this MUST be addressed only to those collections, or to actors within them, and MUST NOT be addressed to `as:Public`.</li>
+					<li>If the group will not distribute the activity to a collection it is addressed to, it MUST NOT substitute a wider audience. It SHOULD send a `Reject` of the activity to the sender.</li>
+					<li>The same audience applies to a later `Update` or `Delete` of the object that the group distributes.</li>
+				</ul>
+				<p>Where a collection holds records about actors rather than the actors themselves (as <a href="#members">`members`</a> may hold <a href="#Member">`Member`</a> records), the audience is the actors those records describe. For `members`, that means active members only.</p>
+				<figure>
+					<pre class="json">
+						{
+						"type": "Announce",
+						"id": "https://group.example/g/cooks/activities/7",
+						"actor": "https://group.example/g/cooks",
+						"to": "https://group.example/g/cooks/members",
+						"object": "https://alice.example/activities/2"
+						}
+					</pre>
+					<figcaption>The group passes Alice's post on to its members. The `Announce` is addressed as narrowly as the post.</figcaption>
+				</figure>
+			</section>
+			<section id="collection-addressed-receiving">
+				<h4>Receiving a post sent to a collection</h4>
+				<p>A server that receives such an `Announce` MUST NOT treat the `Announce`, or what it announces, as public.</p>
+				<p>Some implementations discard an `Announce` of another actor's non-public post, so members on those servers will not see it. An actor whose server accepts such an `Announce`, and keeps it non-public, SHOULD set <a href="#supportsNonPublicAnnounces">`supportsNonPublicAnnounces`</a> to `true`. This describes the server, so a server that supports it sets it on all its actors.</p>
+				<figure>
+					<pre class="json">
+						{
+						"type": "Person",
+						"id": "https://bob.example",
+						"inbox": "https://bob.example/inbox",
+						"supportsNonPublicAnnounces": true
+						}
+					</pre>
+					<figcaption>Bob's server will show him posts that a group announces only to its members.</figcaption>
+				</figure>
+				<p>Where the property is absent or `false`, a group MAY still send the `Announce`. It can also use this to tell a member that their server might not show them these posts.</p>
+			</section>
+		</section>
 	</section>
 	<section id="members-protocol">
 		<h2>Your membership within a group</h2>
@@ -476,6 +568,40 @@
 				<dt>See also</dt>
 				<dd><a href="https://www.w3.org/TR/vocab-org/#property-memberof" property="rdfs:seeAlso" resource="http://www.w3.org/ns/org#memberOf">org:memberOf</a></dd>
 				<dd><a href="https://www.w3.org/TR/vocab-org/#org:hasMembership" property="rdfs:seeAlso" resource="http://www.w3.org/ns/org#hasMembership">org:hasMembership</a></dd>
+			</dl>
+		</section>
+
+		<section id="supportsCollectionAddressedPosts">
+			<h3>supportsCollectionAddressedPosts</h3>
+			<dl resource="#supportsCollectionAddressedPosts" typeof="rdf:Property">
+				<dt>URI</dt>
+				<dd><code>https://swicg.github.io/groups/#supportsCollectionAddressedPosts</code></dd>
+				<dt>Label</dt>
+				<dd property="rdfs:label">supports collection-addressed posts</dd>
+				<dt>Comment</dt>
+				<dd property="rdfs:comment">When true, the group handles posts addressed to one of its own collections rather than to the public, and does not make them available to anyone outside the audience they are addressed to. When absent or false, senders cannot rely on this.</dd>
+				<dt>Domain</dt>
+				<dd property="rdfs:domain" resource="https://www.w3.org/ns/activitystreams#Group">Group</dd>
+				<dt>Range</dt>
+				<dd property="rdfs:range" resource="http://www.w3.org/2001/XMLSchema#boolean">boolean</dd>
+				<dt>See also</dt>
+				<dd><a href="#collection-addressed-posts"></a></dd>
+			</dl>
+		</section>
+
+		<section id="supportsNonPublicAnnounces">
+			<h3>supportsNonPublicAnnounces</h3>
+			<dl resource="#supportsNonPublicAnnounces" typeof="rdf:Property">
+				<dt>URI</dt>
+				<dd><code>https://swicg.github.io/groups/#supportsNonPublicAnnounces</code></dd>
+				<dt>Label</dt>
+				<dd property="rdfs:label">supports non-public announces</dd>
+				<dt>Comment</dt>
+				<dd property="rdfs:comment">When true, the actor's server accepts an Announce of another actor's non-public post, and does not treat either of them as public. When absent or false, senders cannot rely on this.</dd>
+				<dt>Range</dt>
+				<dd property="rdfs:range" resource="http://www.w3.org/2001/XMLSchema#boolean">boolean</dd>
+				<dt>See also</dt>
+				<dd><a href="#collection-addressed-receiving"></a></dd>
 			</dl>
 		</section>
 	</section>
